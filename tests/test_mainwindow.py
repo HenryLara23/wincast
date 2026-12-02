@@ -51,7 +51,7 @@ class TestMainWindow(unittest.TestCase):
         self.store = HistoryStore(Path(self.tmp.name) / "history")
         self.overlay = OverlayWindow(self.settings)
         from wincast.models import ModelStore
-        self.models = ModelStore(Path(self.tmp.name) / "models")
+        self.models = ModelStore(Path(self.tmp.name) / "models", bundled=GOLDEN_MODEL)   # frozen, see test_models
         self.win = MainWindow(self.settings, self.store, self.overlay, model=self.model,
                               connection="verified (riotgames.pem)", models=self.models)
 

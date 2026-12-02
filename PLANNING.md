@@ -146,6 +146,7 @@ mid-patch releases) with the PREVIOUS patch's last model built in. App auto-upda
 
 ## Loose ends (audit 2026-09-29)
 
+- [x] 2026-12-01: v16.20-v16.23 never built: 7 tests assumed the built-in model was older than 16.19, but the release swaps in the previous patch's model. Tests now use the frozen golden model as the store's built-in one (and no longer download 16.19 item prices into the fixtures)
 - [x] 2026-10-01: spectated games / replays no longer saved to History (no player on this PC; result was blue's)
 - [x] 2026-09-30: Neeko's disguise split one game into 37 (roster included champions); roster is now team + name
 - [x] 2026-10-01: losses saved with no result. Cause (Viego game + its replay): after a defeat the client closes within ~1 s of GameEnd, between two 2 s snapshots; wins linger 6+ s. Fix: poll the small /eventdata every 250 ms between snapshots while in game

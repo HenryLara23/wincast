@@ -9,14 +9,16 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from tests import ROOT
+from tests import GOLDEN_MODEL
 
 from wincast.models import BUNDLED, ModelStore
 from wincast.resolver import StoreResolver
 from wincast import updates
 
-FALLBACK = ROOT / "src" / "wincast" / "resources" / "models" / "fallback.json"
-BASE = json.loads(FALLBACK.read_text("utf-8"))
+# The store's built-in model is the FROZEN test model (patch 16.18), never the app's
+# resources/models/fallback.json: the release workflow swaps that for the previous
+# patch's model, which made every "16.19 is newer" test fail from v16.20 on.
+BASE = json.loads(GOLDEN_MODEL.read_text("utf-8"))
 
 
 def variant(name, patch, created, **extra):
@@ -28,7 +30,7 @@ def variant(name, patch, created, **extra):
 class TestStore(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.store = ModelStore(Path(self.tmp.name) / "models")
+        self.store = ModelStore(Path(self.tmp.name) / "models", bundled=GOLDEN_MODEL)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -82,9 +84,11 @@ class TestStore(unittest.TestCase):
         res = StoreResolver(self.store, pinned=lambda: pin[0])
         m1, db1 = res()
         self.assertEqual(res.current.source, BUNDLED)
-        self.store.install_bytes(variant("m_16.19", "16.19", "2026-10-01T00:00:00Z"))
+        # same patch as the frozen model, trained later: newer, and its item prices are in
+        # tests/fixtures/ddragon (another patch would make the resolver download them)
+        self.store.install_bytes(variant("m_16.18_later", "16.18", "2026-10-01T00:00:00Z"))
         m2, db2 = res()                           # the next game sees the new model
-        self.assertEqual(m2.name, "m_16.19")
+        self.assertEqual(m2.name, "m_16.18_later")
         self.assertIs(res()[0], m2)               # cached
         pin[0] = BASE["name"]
         self.assertIs(res()[0], m1)
@@ -123,7 +127,7 @@ class TestUpdates(unittest.TestCase):
         from lolwp.features import spec
         fs = spec.FEATURE_SET_VERSION
         self.tmp = tempfile.TemporaryDirectory()
-        self.store = ModelStore(Path(self.tmp.name) / "models")
+        self.store = ModelStore(Path(self.tmp.name) / "models", bundled=GOLDEN_MODEL)
         self.day1 = variant("lolwp_16.19_20261002-0605", "16.19", "2026-10-02T06:05:00Z")
         self.day2 = variant("lolwp_16.19_20261003-0105", "16.19", "2026-10-03T01:05:00Z")
         self.f1 = f"model-16.19-20261002-0605.fs{fs}.json"
